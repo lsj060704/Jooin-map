@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F4EF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="주인수인철길">
+<title>주인수인철길 · 수정 노선 지도 (체험판)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F4EF;--ink:#1C1F23;--muted:#5B6068;--line:#E2DED5;--navy:#1F2A44;--blue:#2F6FDE;--green:#2E8B57;--yellow:#E0A800;--yedge:#8A6A00;--red:#D1433A;--gray:#8A8F98}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#E4DFD4;font-family:'IBM Plex Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.app{position:relative;max-width:430px;height:100vh;height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:600px){.app{height:min(880px,calc(100dvh - 40px));margin:20px auto;border-radius:36px;box-shadow:0 20px 60px rgba(28,31,35,.18)}}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}
+.screen.on{display:flex}
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 20px 28px;display:flex;flex-direction:column;gap:14px;margin:0}
+.top{padding:calc(env(safe-area-inset-top) + 10px) 8px 4px;display:flex;align-items:center;justify-content:space-between}
+.top h1{margin:0;font-size:16px;font-weight:600}
+.ib{width:44px;height:44px;border:none;background:transparent;border-radius:22px;display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0}
+.ib.round{background:#fff;border:1px solid var(--line)}
+.ib svg{width:22px;height:22px}
+.sp{width:44px}
+/* map header */
+.mhead{padding:calc(env(safe-area-inset-top) + 14px) 20px 10px;display:flex;flex-direction:column;gap:12px}
+.mhead .row{display:flex;justify-content:space-between;align-items:center}
+.eyebrow{margin:0;font-size:12px;font-weight:500;color:var(--muted)}
+.brand{margin:2px 0 0;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.chips::-webkit-scrollbar{display:none}
+.chip{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.dot{width:9px;height:9px;border-radius:5px;display:inline-block;flex-shrink:0}
+.dot.green{background:var(--green)}.dot.yellow{background:var(--yellow);box-shadow:0 0 0 1px var(--yedge)}.dot.red{background:var(--red)}.dot.gray{background:#fff;border:2px solid var(--gray)}
+.dash{width:18px;height:0;border-top:3px dashed var(--blue);display:inline-block}
+.chip[aria-pressed="true"] .dash{border-color:#9DBBF5}
+/* map */
+.mapwrap{flex:1;min-height:0;position:relative;background:#ECE8DF}
+#map{position:absolute;inset:0;width:100%;height:100%;font-family:inherit}
+.seg,.pin,.detour{transition:opacity .2s}
+.dim{opacity:.14}
+.pin{cursor:pointer;outline:none}
+.pin .ring{opacity:0}
+.pin.sel .ring,.pin:focus-visible .ring{opacity:1}
+.detour .dash-line{stroke-dasharray:8 6}
+.detour.glow .dash-line{stroke-width:5;animation:march .9s linear infinite}
+@keyframes march{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.detour.glow .dash-line{animation:none}}
+.stamp{position:absolute;left:12px;top:10px;margin:0;padding:5px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:11px;font-weight:500;color:var(--muted)}
+.float{position:absolute;right:12px;top:10px;box-shadow:0 4px 14px rgba(28,31,35,.1);border:none!important}
+.float svg{width:20px;height:20px;color:var(--navy)}
+/* sheet */
+.sheet{background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(28,31,35,.1);padding:10px 20px 14px;display:flex;flex-direction:column;gap:8px;position:relative;z-index:2;margin-top:-18px}
+.handle{width:36px;height:4px;border-radius:2px;background:#D6D2C9;align-self:center}
+.hint{margin:4px 0 0;font-size:15px;font-weight:600}
+.counts{margin:0;font-size:12px;color:var(--muted)}
+.srow{display:flex;align-items:center;gap:8px}
+.srow h2{margin:0;font-size:18px;font-weight:700;flex:1;letter-spacing:-.01em}
+.sub{margin:0;font-size:13px;color:var(--muted)}
+.btns{display:flex;gap:8px;margin-top:6px}
+.btns .btn{flex:1}
+.btn{height:48px;flex-shrink:0;border-radius:14px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #D6D2C9;background:#fff;width:100%}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.tag{padding:3px 9px;border-radius:10px;font-size:12px;font-weight:700;white-space:nowrap;align-self:flex-start}
+.tag.green{background:#DDF0E4;color:#1E6B40}.tag.yellow{background:#FFF1C2;color:#6E5200}.tag.red{background:#FBE0DE;color:#9E2A22}.tag.gray{background:#E6E7EA;color:#474C54}
+/* nav */
+.nav{display:flex;background:#fff;border-top:1px solid #E9E5DC;padding:6px 8px calc(env(safe-area-inset-bottom) + 8px);position:relative;z-index:3}
+.nav a{flex:1;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#6B7079;font-size:11px;font-weight:500}
+.nav a[aria-current="page"]{color:var(--navy);font-weight:700}
+.nav svg{width:24px;height:24px}
+/* cards */
+.photo{height:130px;border-radius:16px;background:repeating-linear-gradient(135deg,#E4DFD5 0 10px,#DDD7CB 10px 20px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:12px;font-weight:500;flex-shrink:0}
+.photo.old{background:repeating-linear-gradient(135deg,#E2E1DC 0 10px,#D9D8D2 10px 20px)}
+.title{display:flex;flex-direction:column;gap:4px}
+.title h2{margin:4px 0 0;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.card{background:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:15px;font-weight:700}
+dl.info{margin:0;padding:4px 16px;border-radius:16px;background:#fff;font-size:13.5px}
+dl.info div{display:flex;gap:12px;padding:11px 0}
+dl.info div+div{border-top:1px solid #EFEBE3}
+dl.info dt{width:52px;flex-shrink:0;color:var(--muted)}
+dl.info dd{margin:0;line-height:1.5}
+ol.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;font-size:14px}
+ol.steps li{display:flex;align-items:center;gap:10px}
+.num{width:24px;height:24px;border-radius:12px;background:#E3ECFC;color:#1F4FA8;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.textlink{align-self:center;font-size:13px;font-weight:600;color:#1F4FA8;padding:10px 4px;background:none;border:none}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.pair .photo{height:150px}
+.pair figcaption{font-size:12px;font-weight:600;color:#474C54}
+.story{margin:0;font-size:14px;line-height:1.65}
+.src{margin:0;font-size:12px;color:var(--muted)}
+.rowbtn{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;border-radius:16px;border:1px solid var(--line);background:#fff;text-align:left;width:100%}
+.play{width:44px;height:44px;border-radius:22px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stack{display:flex;flex-direction:column;gap:2px}
+.stack b{font-size:14px;font-weight:600}.stack span{font-size:12px;color:var(--muted)}
+.listitem{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:#fff;width:100%;border:none;text-align:left}
+.listitem .stack{flex:1}
+.chev{width:18px;height:18px;color:var(--muted);flex-shrink:0}
+.lead{margin:0;font-size:14px;line-height:1.6;color:#3A3F46}
+/* form */
+.field{display:flex;flex-direction:column;gap:8px}
+.field>label,.flabel{font-size:13px;font-weight:600}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;margin:0 0 8px;font-size:13px;font-weight:600;float:left;width:100%}
+.radios{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.radio{min-height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px}
+.radio input{margin:0;accent-color:var(--navy);width:18px;height:18px;flex-shrink:0}
+.radio:has(input:checked){border:1.5px solid var(--navy);font-weight:600}
+select,textarea{border-radius:14px;border:1px solid var(--line);background:#fff;padding:12px 14px;font-size:15px;width:100%}
+select{height:52px;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235B6068' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+textarea{min-height:96px;resize:vertical}
+.photos{display:flex;gap:8px;align-items:center}
+.addph{width:72px;height:72px;border-radius:12px;border:1.5px dashed #B9B2A5;background:#FBFAF7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:11px;cursor:pointer;position:relative}
+.addph svg{width:22px;height:22px}
+#rPrev{width:72px;height:72px;border-radius:12px;object-fit:cover}
+.err{margin:0;font-size:13px;color:#9E2A22;font-weight:600}
+.fine{margin:0;font-size:12px;color:var(--muted);text-align:center}
+.done-ic{width:64px;height:64px;border-radius:32px;background:#DDF0E4;color:#1E6B40;display:flex;align-items:center;justify-content:center;align-self:center;margin-top:16px}
+.done-ic svg{width:32px;height:32px}
+.center{text-align:center}
+.center h2{margin:4px 0;font-size:20px}
+.mine{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.mine div{padding:10px 12px;border-radius:12px;background:#F6F4EF;display:flex;gap:8px;align-items:center}
+/* search */
+.search{height:48px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:0 14px;font-size:15px;width:100%}
+/* toast */
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%) translateY(12px);background:#1C1F23;color:#fff;font-size:13px;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:all .25s;z-index:10;width:max-content;max-width:86%;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- ① 지도 -->
+<section class="screen" id="s-map" aria-label="수정 노선 지도">
+  <header class="mhead">
+    <div class="row">
+      <div><p class="eyebrow">수정 노선 지도 · 체험판</p><h1 class="brand">주인수인철길</h1></div>
+      <a class="ib round" href="#find" aria-label="장소 찾기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></a>
+    </div>
+    <div class="chips" role="group" aria-label="구간 상태로 골라 보기">
+      <button class="chip" data-f="all" aria-pressed="true">전체</button>
+      <button class="chip" data-f="green" aria-pressed="false"><i class="dot green"></i>걸을 수 있음</button>
+      <button class="chip" data-f="yellow" aria-pressed="false"><i class="dot yellow"></i>조건부</button>
+      <button class="chip" data-f="red" aria-pressed="false"><i class="dot red"></i>막힘</button>
+      <button class="chip" data-f="gray" aria-pressed="false"><i class="dot gray"></i>사라진 장소</button>
+      <button class="chip" data-f="detour" aria-pressed="false"><i class="dash"></i>우회로</button>
+    </div>
+  </header>
+  <div class="mapwrap">
+    <svg id="map" viewBox="0 20 390 400" preserveAspectRatio="xMidYMid meet" aria-labelledby="mapTitle">
+      <title id="mapTitle">주인수인철길 수정 노선 지도. 장소를 누르면 자세한 정보가 나옵니다.</title>
+      <g aria-hidden="true" pointer-events="none">
+        <path d="M150 400c30-22 80-20 104 2c20 18 6 44-30 52c-40 8-96-4-90-28z" fill="#DCE6CF"/>
+        <path d="M300 300c22-12 58-6 70 14c10 18-10 34-34 32c-26-2-54-28-36-46z" fill="#DCE6CF"/>
+        <path d="M216 206c14-10 38-6 42 8c4 14-12 24-28 22c-18-2-26-20-14-30z" fill="#DCE6CF"/>
+        <path d="M22 270h16l8 334H28z" fill="#CFDDE6"/>
+        <g stroke="#fff" stroke-linecap="round" fill="none">
+          <path d="M0 62H390" stroke-width="6"/><path d="M0 236H390" stroke-width="10"/><path d="M0 292H390" stroke-width="8"/>
+          <path d="M100 0V604" stroke-width="6"/><path d="M250 236V604" stroke-width="6"/><path d="M300 0V236" stroke-width="6"/>
+        </g>
+        <path d="M0 340C120 326 210 384 390 418" stroke="#D3CDC1" stroke-width="10" fill="none"/>
+        <path d="M206 0C200 110 185 160 140 186S50 205 0 196" stroke="#CFC8BB" stroke-width="18" fill="none"/>
+        <path d="M206 0C200 110 185 160 140 186S50 205 0 196" stroke="#F6F4EF" stroke-width="2" stroke-dasharray="10 8" fill="none"/>
+        <text x="216" y="40" font-size="10" font-weight="600" fill="#6B6458">인천대로 · 공사 중</text>
+        <text x="226" y="231" font-size="10" font-weight="500" fill="#7A7468">인주대로</text>
+        <text x="226" y="287" font-size="10" font-weight="500" fill="#7A7468">인하로</text>
+      </g>
+      <g aria-hidden="true" pointer-events="none">
+        <path class="seg" data-s="gray" d="M126 266C100 300 70 330 51 365" stroke="#8A8F98" stroke-width="3" stroke-dasharray="1 7" stroke-linecap="round" fill="none"/>
+        <g class="detour" data-s="detour">
+          <path class="dash-line" d="M133 112C170 116 200 140 203 180C206 225 168 258 126 266" stroke="#2F6FDE" stroke-width="4" stroke-linecap="round" fill="none"/>
+          <circle cx="194" cy="132" r="5" fill="#fff" stroke="#2F6FDE" stroke-width="2.5"/>
+        </g>
+        <path class="seg" data-s="green" d="M66 160C85 130 105 116 133 112" stroke="#2E8B57" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path class="seg" data-s="red" d="M133 112C134 150 130 220 126 266" stroke="#D1433A" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <g class="seg" data-s="yellow"><path d="M126 266C140 300 160 335 184 354" stroke="#8A6A00" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M126 266C140 300 160 335 184 354" stroke="#E0A800" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+        <path class="seg" data-s="green" d="M184 354C215 350 245 335 271 316" stroke="#2E8B57" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <g class="seg" data-s="yellow"><path d="M271 316C295 300 315 285 333 266" stroke="#8A6A00" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M271 316C295 300 315 285 333 266" stroke="#E0A800" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+      </g>
+      <g id="pins"></g>
+    </svg>
+    <p class="stamp">마지막 갱신 · [답사일]</p>
+    <button class="ib round float" id="locBtn" aria-label="내 위치"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  </div>
+  <section class="sheet" id="sheet" aria-live="polite"></section>
+</section>
+
+<!-- 장소 찾기 -->
+<section class="screen" id="s-find" aria-label="장소 찾기">
+  <div class="top"><a class="ib" href="#map" aria-label="지도로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>장소 찾기</h1><span class="sp"></span></div>
+  <div class="scroll">
+    <label for="q" class="vh">장소 이름</label>
+    <input id="q" class="search" type="search" placeholder="장소 이름을 입력하세요" autocomplete="off">
+    <div id="findList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</section>
+
+<!-- ② 구간 상세 -->
+<section class="screen" id="s-place" aria-label="구간 상세">
+  <div class="top"><a class="ib" id="placeBack" href="#map" aria-label="지도로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>구간 상세</h1><button class="ib share" aria-label="공유하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg></button></div>
+  <div class="scroll" id="placeBody"></div>
+</section>
+
+<!-- ③ 기억 지점 목록 -->
+<section class="screen" id="s-memory" aria-label="기억 지점">
+  <div class="top"><span class="sp"></span><h1>기억 지점</h1><span class="sp"></span></div>
+  <div class="scroll">
+    <p class="lead">지금은 사라졌지만 철길의 시간을 품은 장소예요. 옛 사진과 주민의 기억으로 다시 만나요.</p>
+    <div id="memList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</section>
+
+<!-- ③-1 기억 지점 상세 -->
+<section class="screen" id="s-memo" aria-label="기억 지점 상세">
+  <div class="top"><a class="ib" href="#memory" aria-label="기억 지점 목록으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>기억 지점</h1><button class="ib share" aria-label="공유하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg></button></div>
+  <div class="scroll" id="memoBody"></div>
+</section>
+
+<!-- ④ 제보 -->
+<section class="screen" id="s-report" aria-label="막힌 곳 제보">
+  <div class="top"><a class="ib" href="#map" aria-label="지도로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>막힌 곳 제보</h1><span class="sp"></span></div>
+  <form class="scroll" id="rForm" novalidate>
+    <p class="lead">걷다가 막히거나 위험한 곳이 있었나요? 알려주시면 지도를 새로 고쳐요.</p>
+    <div class="field"><label for="rLoc">위치</label><select id="rLoc"></select></div>
+    <fieldset class="field">
+      <legend>어떤 상태인가요?</legend>
+      <div class="radios">
+        <label class="radio"><input type="radio" name="st" value="red"><i class="dot red"></i>지나갈 수 없음</label>
+        <label class="radio"><input type="radio" name="st" value="yellow"><i class="dot yellow"></i>조심해서 지나감</label>
+        <label class="radio"><input type="radio" name="st" value="green"><i class="dot green"></i>걸을 수 있음</label>
+        <label class="radio"><input type="radio" name="st" value="gray"><i class="dot gray"></i>장소가 사라짐</label>
+      </div>
+    </fieldset>
+    <div class="field"><label for="rMemo">자세한 내용</label><textarea id="rMemo" placeholder="예: 공사 펜스 때문에 보도가 절반만 열려 있어요"></textarea></div>
+    <div class="field">
+      <span class="flabel">사진 (선택)</span>
+      <div class="photos">
+        <label class="addph"><input type="file" accept="image/*" id="rPhoto" class="vh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진 추가</label>
+        <img id="rPrev" alt="첨부한 사진 미리보기" hidden>
+      </div>
+    </div>
+    <p class="err" id="rErr" hidden>어떤 상태인지 골라 주세요.</p>
+    <button type="submit" class="btn primary" style="height:52px;font-size:15px;flex:none">제보 보내기</button>
+    <p class="fine">체험판이라 제보는 이 휴대폰에만 저장돼요.</p>
+  </form>
+</section>
+
+<!-- ④-1 제보 완료 -->
+<section class="screen" id="s-done" aria-label="제보 완료">
+  <div class="top"><a class="ib" href="#map" aria-label="지도로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1>제보 완료</h1><span class="sp"></span></div>
+  <div class="scroll">
+    <div class="done-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div class="center"><h2>제보가 접수됐어요</h2><p class="sub">팀이 확인한 뒤 지도에 반영할게요.</p></div>
+    <div class="card"><h3>내가 보낸 제보</h3><div class="mine" id="mine"></div></div>
+    <a class="btn primary" href="#map" style="flex:none">지도로 돌아가기</a>
+  </div>
+</section>
+
+<nav class="nav" aria-label="주요 메뉴">
+  <a href="#map" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>지도</a>
+  <a href="#memory" data-tab="memory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>기억 지점</a>
+  <a href="#report" data-tab="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg>제보</a>
+</nav>
+
+<div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+/* ===== 팀이 바꿀 곳 =====
+   GOOGLE_FORM_URL: 팀 구글폼 주소를 넣으면 '제보 보내기'를 누를 때 구글폼도 함께 열려요.
+   PLACES: 답사 결과에 맞게 status(green·yellow·red·gray)와 [대괄호] 내용을 고쳐 주세요. */
+const GOOGLE_FORM_URL = '';
+
+const STATUS = {
+  green:  {label:'걸을 수 있음', color:'#2E8B57'},
+  yellow: {label:'조건부',       color:'#E0A800'},
+  red:    {label:'막힘',         color:'#D1433A'},
+  gray:   {label:'사라진 장소',   color:'#8A8F98'}
+};
+
+const PLACES = [
+  {id:'suinseon', name:'수인선 바람길숲', status:'green', x:66, y:160, lx:13, ly:126, lw:106,
+   sub:'수정 노선 시작 구간', rows:[['상태','걸어서 지나갈 수 있음'],['메모','[답사 메모]'],['확인','[답사일]']]},
+  {id:'juin', name:'주인공원', status:'green', x:133, y:112, lx:102, ly:80, lw:62,
+   sub:'옛 주인선 철길 자리에 만든 공원', rows:[['상태','걸어서 지나갈 수 있음'],['이야기','옛 주인선 열차가 지나던 자리'],['확인','[답사일]']]},
+  {id:'construction', name:'인천대로 공사 구간', status:'red', x:132, y:190, lx:14, ly:206, lw:108,
+   sub:'주인공원 → 인하대 교차로', rows:[['상태','공사로 보행 통로가 막힘'],['공사','인천대로 일반도로화 · 2031년 5월 전 구간 준공 예정'],['확인','[답사일] · 우리 팀 현장 답사']],
+   detour:['주인공원 [출구]에서 출발','[횡단보도 위치]에서 인천대로 건너기','[도로명] 따라 인하대 교차로 도착'], extra:'[ ]분'},
+  {id:'inha', name:'인하대 교차로', status:'yellow', x:126, y:266, lx:22, ly:255, lw:88,
+   sub:'공사 중 임시로 열린 교차로', rows:[['상태','건널 수 있지만 공사 단계에 따라 바뀔 수 있음'],['참고','2026년 1월 임시 개통, 사업 단계에 따라 재정비 예정'],['확인','[답사일]']]},
+  {id:'gwadogyo', name:'과도교 흔적', status:'yellow', x:184, y:354, lx:146, ly:370, lw:76,
+   sub:'철길을 건너던 다리의 흔적', rows:[['상태','[답사 메모]'],['확인','[답사일]']]},
+  {id:'dongyang', name:'동양화학선', status:'yellow', x:271, y:316, lx:284, ly:322, lw:74,
+   sub:'옛 산업철도 구간', rows:[['상태','[답사 메모]'],['이야기','공장으로 물자를 나르던 산업철도'],['확인','[답사일]']]},
+  {id:'nambu', name:'남부역 자리', status:'gray', x:333, y:266, lx:294, ly:230, lw:78,
+   sub:'옛 주인선 남부역이 있던 곳',
+   story:'주인선 열차가 서던 남부역이 있던 자리입니다. 역은 사라졌지만, 옛 사진으로 그 모습을 남깁니다.', source:'자료: [사진·자료 출처]', near:'inha'},
+  {id:'geukdong', name:'옛 극동방송 사옥', status:'gray', x:51, y:365, lx:14, ly:380, lw:100,
+   sub:'미추홀구 학익동 일대',
+   story:'학익동 주민들은 어린 시절 보았던 극동방송 안테나를 지금도 기억합니다. 건물은 사라졌지만, 주민 구술 기록과 옛 사진으로 이 자리의 이야기를 남깁니다.', source:'자료: 미추홀 아카이브 주민 구술 기록 [자료번호]', near:'inha'}
+];
+const byId = Object.fromEntries(PLACES.map(p => [p.id, p]));
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let filter = 'all', selected = null;
+
+/* ---------- 지도 핀 ---------- */
+function pinMarkup(p){
+  const c = STATUS[p.status].color;
+  let mark;
+  if (p.status === 'red') mark = `<circle cx="${p.x}" cy="${p.y}" r="12" fill="#fff" stroke="${c}" stroke-width="3"/><path d="M${p.x-5} ${p.y-5}l10 10M${p.x+5} ${p.y-5}l-10 10" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
+  else if (p.status === 'gray') mark = `<circle cx="${p.x}" cy="${p.y}" r="8" fill="#fff" stroke="${c}" stroke-width="3"/><circle cx="${p.x}" cy="${p.y}" r="2.5" fill="${c}"/>`;
+  else mark = `<circle cx="${p.x}" cy="${p.y}" r="8" fill="${c}" stroke="#fff" stroke-width="3"/>` + (p.status === 'yellow' ? `<circle cx="${p.x}" cy="${p.y}" r="9.5" fill="none" stroke="#8A6A00" stroke-width="1"/>` : '');
+  const lab = p.status === 'red' ? ['#FBE0DE','#F2B8B3','#9E2A22'] : p.status === 'gray' ? ['#F1F1F3','#D5D7DB','#474C54'] : ['#FFFFFF','#E2DED5','#1C1F23'];
+  return `<g class="pin" data-id="${p.id}" data-s="${p.status}" tabindex="0" role="button" aria-label="${esc(p.name)}, ${STATUS[p.status].label}">
+    <circle cx="${p.x}" cy="${p.y}" r="22" fill="transparent"/>
+    <circle class="ring" cx="${p.x}" cy="${p.y}" r="17" fill="none" stroke="#1F2A44" stroke-width="2.5"/>
+    ${mark}
+    <rect x="${p.lx}" y="${p.ly}" width="${p.lw}" height="22" rx="11" fill="${lab[0]}" stroke="${lab[1]}"/>
+    <text x="${p.lx + p.lw/2}" y="${p.ly + 15}" font-size="11" font-weight="600" text-anchor="middle" fill="${lab[2]}">${esc(p.name)}</text>
+  </g>`;
+}
+$('#pins').innerHTML = PLACES.map(pinMarkup).join('');
+$$('.pin').forEach(g => {
+  const go = () => { location.hash = '#map/' + g.dataset.id; };
+  g.addEventListener('click', go);
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+});
+
+/* ---------- 필터 ---------- */
+function visible(s){
+  if (filter === 'all') return true;
+  if (s === 'detour') return filter === 'detour' || filter === 'red';
+  return s === filter;
+}
+function paint(){
+  $$('#map [data-s]').forEach(el => el.classList.toggle('dim', !visible(el.dataset.s)));
+  $$('.pin').forEach(el => el.classList.toggle('sel', el.dataset.id === selected));
+  const glow = filter === 'detour' || (selected && byId[selected].status === 'red');
+  $('.detour').classList.toggle('glow', !!glow);
+  $$('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === filter)));
+}
+$$('.chip').forEach(b => b.addEventListener('click', () => {
+  filter = (filter === b.dataset.f && b.dataset.f !== 'all') ? 'all' : b.dataset.f;
+  paint();
+}));
+
+/* ---------- 하단 시트 ---------- */
+function countLine(){
+  const n = s => PLACES.filter(p => p.status === s).length;
+  return `걸을 수 있음 ${n('green')} · 조건부 ${n('yellow')} · 막힘 ${n('red')} · 사라진 장소 ${n('gray')}`;
+}
+function renderSheet(){
+  const p = selected && byId[selected];
+  if (!p){
+    $('#sheet').innerHTML = `<div class="handle"></div><p class="hint">지도에서 장소나 구간을 눌러 보세요</p><p class="counts">${countLine()}</p>`;
+    return;
+  }
+  const primary = p.status === 'red' ? ['우회로 보기', '#place/' + p.id]
+                : p.status === 'gray' ? ['기억 보기', '#memory/' + p.id]
+                : ['자세히 보기', '#place/' + p.id];
+  $('#sheet').innerHTML = `<div class="handle"></div>
+    <div class="srow"><span class="tag ${p.status}">${STATUS[p.status].label}</span><h2>${esc(p.name)}</h2>
+      <a class="ib" href="#map" aria-label="선택 닫기" style="margin-right:-10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="width:20px;height:20px"><path d="M6 6l12 12M18 6L6 18"/></svg></a></div>
+    <p class="sub">${esc(p.sub)}</p>
+    <div class="btns"><a class="btn primary" href="${primary[1]}">${primary[0]}</a><a class="btn" href="#report/${p.id}">막힌 곳 제보</a></div>`;
+}
+
+/* ---------- 구간 상세 ---------- */
+function renderPlace(p){
+  $('#placeBack').href = '#map/' + p.id;
+  const rows = p.rows.map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('');
+  const detour = p.detour ? `<div class="card">
+      <div class="srow"><i class="dash" style="width:22px"></i><h3 style="flex:1">우회로</h3><span class="sub" style="font-size:12px">추가 도보 ${esc(p.extra)}</span></div>
+      <ol class="steps">${p.detour.map((s,i) => `<li><span class="num">${i+1}</span>${esc(s)}</li>`).join('')}</ol>
+      <button class="btn primary" type="button" id="showDetour">지도에서 우회로 보기</button></div>` : '';
+  $('#placeBody').innerHTML = `
+    <div class="photo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>현장 사진 [답사 사진]</div>
+    <div class="title"><span class="tag ${p.status}">${STATUS[p.status].label}</span><h2>${esc(p.name)}</h2><p class="sub">${esc(p.sub)}</p></div>
+    <dl class="info">${rows}</dl>
+    ${detour}
+    <a class="textlink" href="#report/${p.id}">상태가 바뀌었나요? 제보하기 →</a>`;
+  const b = $('#showDetour');
+  if (b) b.addEventListener('click', () => { filter = 'detour'; location.hash = '#map/' + p.id; });
+}
+
+/* ---------- 기억 지점 ---------- */
+const chev = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+$('#memList').innerHTML = PLACES.filter(p => p.status === 'gray').map(p =>
+  `<a class="listitem" href="#memory/${p.id}"><i class="dot gray"></i><span class="stack"><b>${esc(p.name)}</b><span>${esc(p.sub)}</span></span>${chev}</a>`).join('');
+
+function renderMemo(p){
+  const near = byId[p.near];
+  $('#memoBody').innerHTML = `
+    <div class="title"><span class="tag gray">사라진 장소</span><h2>${esc(p.name)}</h2><p class="sub">${esc(p.sub)}</p></div>
+    <div class="pair">
+      <figure><div class="photo old">[옛 사진]</div><figcaption>그때</figcaption></figure>
+      <figure><div class="photo">[현재 사진]</div><figcaption>지금</figcaption></figure>
+    </div>
+    <div class="card"><h3>이 자리의 이야기</h3><p class="story">${esc(p.story)}</p><p class="src">${esc(p.source)}</p></div>
+    <button class="rowbtn" type="button" id="playBtn"><span class="play"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></span><span class="stack"><b>주민 인터뷰 듣기</b><span>구술 녹음 · [재생 시간]</span></span></button>
+    ${near ? `<a class="listitem" href="#map/${near.id}"><i class="dot ${near.status}"></i><span class="stack"><span>가까운 노선</span><b>${esc(near.name)} (${STATUS[near.status].label})</b></span>${chev}</a>` : ''}
+    <a class="btn" href="#map/${p.id}" style="flex:none">지도에서 위치 보기</a>`;
+  $('#playBtn').addEventListener('click', () => toast('체험판이에요. 녹음 파일을 넣으면 여기서 재생돼요.'));
+}
+
+/* ---------- 장소 찾기 ---------- */
+function renderFind(){
+  const q = $('#q').value.trim();
+  const list = PLACES.filter(p => !q || p.name.includes(q));
+  $('#findList').innerHTML = list.length ? list.map(p =>
+    `<a class="listitem" href="#map/${p.id}"><i class="dot ${p.status}"></i><span class="stack"><b>${esc(p.name)}</b><span>${STATUS[p.status].label} · ${esc(p.sub)}</span></span>${chev}</a>`).join('')
+    : '<p class="sub">찾는 장소가 없어요.</p>';
+}
+$('#q').addEventListener('input', renderFind);
+
+/* ---------- 제보 ---------- */
+$('#rLoc').innerHTML = PLACES.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('') + '<option value="etc">기타 (내용에 적기)</option>';
+$('#rPhoto').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  const img = $('#rPrev');
+  if (f){ img.src = URL.createObjectURL(f); img.hidden = false; } else { img.hidden = true; }
+});
+function loadReports(){ try { return JSON.parse(localStorage.getItem('jooinReports') || '[]'); } catch(e){ return []; } }
+function saveReports(a){ try { localStorage.setItem('jooinReports', JSON.stringify(a)); } catch(e){} }
+let session = [];
+$('#rForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const st = ($('input[name="st"]:checked') || {}).value;
+  if (!st){ $('#rErr').hidden = false; return; }
+  $('#rErr').hidden = true;
+  const loc = $('#rLoc').value;
+  const item = {loc: loc === 'etc' ? '기타' : byId[loc].name, st, memo: $('#rMemo').value.trim(), photo: !$('#rPrev').hidden, at: new Date().toISOString()};
+  const all = loadReports(); all.unshift(item); saveReports(all); session.unshift(item);
+  if (GOOGLE_FORM_URL) window.open(GOOGLE_FORM_URL, '_blank', 'noopener');
+  $('#rForm').reset(); $('#rPrev').hidden = true;
+  location.hash = '#done';
+});
+function renderDone(){
+  const all = loadReports();
+  const list = all.length ? all : session;
+  const box = $('#mine'); box.textContent = '';
+  list.slice(0, 5).forEach(r => {
+    const d = document.createElement('div');
+    const dot = document.createElement('i'); dot.className = 'dot ' + r.st;
+    const t = document.createElement('span');
+    t.textContent = `${r.loc} · ${STATUS[r.st].label}${r.memo ? ' · ' + r.memo : ''}${r.photo ? ' · 사진 1장' : ''}`;
+    d.append(dot, t); box.append(d);
+  });
+}
+
+/* ---------- 공유·위치·토스트 ---------- */
+let tt;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }
+$('#locBtn').addEventListener('click', () => toast('체험판에서는 위치 정보를 쓰지 않아요.'));
+$$('.share').forEach(b => b.addEventListener('click', async () => {
+  const url = location.href;
+  try {
+    if (navigator.share) { await navigator.share({title:'주인수인철길 수정 노선 지도', url}); return; }
+    await navigator.clipboard.writeText(url); toast('링크를 복사했어요.');
+  } catch(e){ /* 공유 취소 */ }
+}));
+
+/* ---------- 화면 이동 ---------- */
+function show(id, tab){
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + id));
+  $$('.nav a').forEach(a => { if (a.dataset.tab === tab) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  const sc = document.querySelector('#s-' + id + ' .scroll'); if (sc) sc.scrollTop = 0;
+}
+function route(){
+  const [view, id] = (location.hash.slice(1) || 'map').split('/');
+  if (view === 'place' && byId[id]) { renderPlace(byId[id]); show('place', 'map'); return; }
+  if (view === 'memory' && byId[id]) { renderMemo(byId[id]); show('memo', 'memory'); return; }
+  if (view === 'memory') { show('memory', 'memory'); return; }
+  if (view === 'report') { if (byId[id]) $('#rLoc').value = id; show('report', 'report'); return; }
+  if (view === 'done') { renderDone(); show('done', 'report'); return; }
+  if (view === 'find') { renderFind(); show('find', 'map'); setTimeout(() => $('#q').focus(), 50); return; }
+  selected = byId[id] ? id : null;
+  if (!selected && filter === 'detour' && view !== 'map') filter = 'all';
+  renderSheet(); paint(); show('map', 'map');
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
